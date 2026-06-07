@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ghost-bench → repo split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b0d;
+    --panel:#0e1316;
+    --panel-2:#11181b;
+    --line:#23302f;
+    --ink:#e7e4d6;
+    --ink-dim:#9aa6a1;
+    --mint:#6ff2c9;
+    --mint-deep:#2bbd97;
+    --amber:#e8b15a;
+    --rose:#e8786b;
+    --grid:rgba(111,242,201,.045);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Fraunces",Georgia,serif;
+    font-size:17px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* blueprint grid + grain atmosphere */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      linear-gradient(var(--grid) 1px,transparent 1px) 0 0/34px 34px,
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/34px 34px,
+      radial-gradient(ellipse 80% 60% at 70% -10%,rgba(43,189,151,.10),transparent 60%),
+      radial-gradient(ellipse 60% 50% at 0% 100%,rgba(232,177,90,.05),transparent 60%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+  }
+  .mono{font-family:"JetBrains Mono",monospace}
+  a{color:var(--mint);text-decoration:none}
+
+  /* ---- shell ---- */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+  /* ---- hero ---- */
+  header.hero{padding:120px 0 60px;position:relative}
+  .kicker{
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;letter-spacing:.42em;
+    text-transform:uppercase;color:var(--mint);margin-bottom:30px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .kicker::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--mint-deep),transparent)}
+  h1{
+    font-family:"Syne",sans-serif;font-weight:800;
+    font-size:clamp(46px,8.5vw,108px);line-height:.92;letter-spacing:-.03em;
+    margin:0;color:var(--ink);
+  }
+  h1 .arrow{color:var(--mint);font-weight:700}
+  h1 .frac{
+    font-family:"JetBrains Mono",monospace;font-size:.42em;vertical-align:middle;
+    color:var(--amber);letter-spacing:-.02em;
+  }
+  .sub{
+    margin-top:34px;max-width:680px;font-size:20px;color:var(--ink-dim);
+    line-height:1.6;
+  }
+  .sub b{color:var(--ink);font-weight:500}
+
+  /* ---- stat band ---- */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    margin:64px 0 0;border:1px solid var(--line);background:var(--line);
+  }
+  .stat{background:var(--panel);padding:26px 24px}
+  .stat .num{font-family:"Syne",sans-serif;font-weight:800;font-size:40px;color:var(--mint);line-height:1}
+  .stat .lbl{font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin-top:10px}
+
+  /* ---- section ---- */
+  section{padding:78px 0;border-top:1px solid var(--line);position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:20px;margin-bottom:18px}
+  .sec-no{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mint-deep);letter-spacing:.1em}
+  h2{
+    font-family:"Syne",sans-serif;font-weight:700;font-size:clamp(28px,4vw,44px);
+    letter-spacing:-.02em;margin:0;color:var(--ink);line-height:1.05;
+  }
+  .lede{max-width:760px;color:var(--ink-dim);font-size:18.5px;margin:14px 0 38px}
+  .lede b{color:var(--ink);font-weight:500}
+
+  /* ---- diagram frame ---- */
+  .diagram{
+    background:var(--panel);border:1px solid var(--line);border-radius:2px;
+    padding:30px 24px;position:relative;overflow-x:auto;
+  }
+  .diagram::before,.diagram::after{
+    content:"";position:absolute;width:10px;height:10px;border:1px solid var(--mint-deep);
+  }
+  .diagram::before{top:8px;left:8px;border-right:none;border-bottom:none}
+  .diagram::after{bottom:8px;right:8px;border-left:none;border-top:none}
+  .diagram .cap{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ink-dim);margin-bottom:18px;
+  }
+  .mermaid{display:flex;justify-content:center;min-width:540px}
+  .legend{
+    display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;
+    font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink-dim);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:9px}
+  .swatch{width:14px;height:14px;border-radius:2px;display:inline-block}
+
+  /* ---- repo cards ---- */
+  .repos{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:8px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);padding:22px 20px 20px;
+    border-radius:2px;position:relative;transition:border-color .25s,transform .25s;
+  }
+  .card:hover{border-color:var(--mint-deep);transform:translateY(-3px)}
+  .card.pkg{background:linear-gradient(160deg,rgba(111,242,201,.07),var(--panel) 60%);border-color:#2c463f}
+  .card .name{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:15.5px;color:var(--ink);letter-spacing:-.01em}
+  .card.pkg .name{color:var(--mint)}
+  .card .tag{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--bg);background:var(--ink-dim);padding:2px 7px;border-radius:2px;margin-left:8px;vertical-align:middle;
+  }
+  .card.pkg .tag{background:var(--mint);color:#06120e}
+  .card .lang{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--mint-deep);margin-top:10px}
+  .card .desc{font-size:15px;color:var(--ink-dim);margin-top:11px;line-height:1.5}
+  .card .dep{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+  .card .dep b{color:var(--amber);font-weight:500}
+
+  /* ---- cut-lines ---- */
+  .cuts{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .cut{display:grid;grid-template-columns:30px 1fr;gap:0;border-top:1px solid var(--line);background:var(--panel)}
+  .cut:first-child{border-top:none}
+  .cut .mark{background:var(--panel-2);display:flex;align-items:center;justify-content:center;color:var(--rose);font-family:"JetBrains Mono",monospace;font-size:15px;border-right:1px solid var(--line)}
+  .cut .body{padding:15px 18px}
+  .cut code{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--mint);background:rgba(111,242,201,.07);padding:2px 6px;border-radius:3px;word-break:break-word}
+  .cut .txt{font-size:14.5px;color:var(--ink-dim);margin-top:7px;line-height:1.5}
+  .cut .txt s{color:var(--rose);text-decoration-thickness:1px}
+
+  /* ---- risks ---- */
+  .risks{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .risk{
+    border-left:2px solid var(--amber);background:var(--panel);padding:18px 20px;border-radius:0 2px 2px 0;
+  }
+  .risk .h{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.06em;color:var(--amber);text-transform:uppercase;margin-bottom:8px}
+  .risk p{margin:0;font-size:14.5px;color:var(--ink-dim);line-height:1.55}
+  .risk p b{color:var(--ink);font-weight:500}
+
+  /* ---- questions ---- */
+  .q{counter-reset:q;display:flex;flex-direction:column;gap:0}
+  .q .item{display:flex;gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+  .q .item:first-child{border-top:none}
+  .q .item::before{
+    counter-increment:q;content:"0" counter(q);
+    font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mint);
+    padding-top:3px;min-width:30px;
+  }
+  .q .qt{font-family:"Syne",sans-serif;font-weight:600;font-size:19px;color:var(--ink);margin:0 0 5px}
+  .q .qd{font-size:15px;color:var(--ink-dim);margin:0}
+  .q .qd em{color:var(--mint-deep);font-style:normal;font-family:"JetBrains Mono",monospace;font-size:13px}
+
+  footer{padding:60px 0 90px;border-top:1px solid var(--line);color:var(--ink-dim);font-family:"JetBrains Mono",monospace;font-size:12.5px;letter-spacing:.05em}
+  footer .path{color:var(--mint-deep)}
+
+  @media(max-width:720px){
+    .stats{grid-template-columns:1fr 1fr}
+    .risks{grid-template-columns:1fr}
+    .sub{font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker mono">architecture · proposal · 2026-06-07</div>
+    <h1>ghost&#8209;bench <span class="arrow">→</span> <span class="frac">8 repos + 3 pkgs</span></h1>
+    <p class="sub">One repo tangles <b>8 concerns across 4 toolchains</b> — Go, TypeScript, Python, bash/Firecracker. The fatal pattern: shared code is <b>copied, not imported</b>. <code class="mono" style="color:var(--mint);font-size:14px">build.sh</code> <code class="mono" style="color:var(--mint);font-size:14px">cp</code>'s the Go relay and TS gateway into Apify actors before <code class="mono" style="color:var(--mint);font-size:14px">apify push</code> — so the copies silently drift.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="num">110</div><div class="lbl">tracked files</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">toolchains tangled</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">dup'd bodies → pkgs</div></div>
+      <div class="stat"><div class="num">10</div><div class="lbl">cut-lines to sever</div></div>
+    </div>
+  </header>
+
+  <!-- ===== 01 the problem ===== -->
+  <section id="problem">
+    <div class="sec-head"><span class="sec-no mono">01 /</span><h2>The drift, visualized</h2></div>
+    <p class="lede">Each shared body is canonical in one place and <b>byte-copied</b> elsewhere. There is no compiler to catch the skew — and it has <b>already happened</b>: the <code class="mono" style="font-size:14px;color:var(--mint)">vendor/benchmark</code> Python is ahead of the tracked copy, carrying a PerimeterX fix that was never back-ported.</p>
+    <div class="diagram">
+      <div class="cap">before — canonical source ··cp··▷ drifting copy</div>
+      <div class="mermaid" id="m-before">
+flowchart LR
+  classDef src fill:#11181b,stroke:#2bbd97,color:#e7e4d6,stroke-width:1.4px;
+  classDef bad fill:#1a1210,stroke:#e8786b,color:#e8b8b0,stroke-width:1.2px,stroke-dasharray:3 3;
+
+  rs["firecracker/relay/*.go<br/><i>canonical</i>"]:::src -. "cp · build.sh" .-> rc["apify/browser/*.go<br/><i>drifts</i>"]:::bad
+  ss["server/*.ts<br/><i>canonical</i>"]:::src -. "cp · build.sh" .-> sc["apify/gateway/src/*.ts<br/><i>drifts</i>"]:::bad
+  gs["server/ghost-server.ts"]:::src -. "manual · NO sync" .-> gc["arena/ghost-server.ts<br/><i>byte-dup</i>"]:::bad
+  bs["benchmarks/stealth/*.py"]:::src -. "manual mirror" .-> bc["vendor/benchmark/*.py<br/><i>AHEAD — fix lost</i>"]:::bad
+      </div>
+      <div class="legend">
+        <span><span class="swatch" style="background:#2bbd97"></span> canonical source</span>
+        <span><span class="swatch" style="background:#e8786b"></span> drifting copy</span>
+        <span><span class="swatch" style="background:transparent;border:1px dashed #6ff2c9"></span> copy mechanism (no version check)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 02 target graph ===== -->
+  <section id="graph">
+    <div class="sec-head"><span class="sec-no mono">02 /</span><h2>Target dependency graph</h2></div>
+    <p class="lede">Make the two duplicated bodies <b>real imported packages</b> (a Go module + an npm package), extract a tiny dual-language <b>client</b> seam, and let deploy artifacts consume <b>versioned</b> dependencies instead of <code class="mono" style="font-size:14px;color:var(--mint)">cp</code> and <code class="mono" style="font-size:14px;color:var(--mint)">../../</code> reach-ups. Direction is clean — <b>no cycles</b>.</p>
+    <div class="diagram">
+      <div class="cap">target — ▷ consumes · ··▷ produces</div>
+      <div class="mermaid" id="m-graph">
+flowchart TD
+  classDef pkg fill:#102a23,stroke:#6ff2c9,color:#9af7d8,stroke-width:1.6px;
+  classDef repo fill:#11181b,stroke:#33433f,color:#e7e4d6,stroke-width:1.2px;
+  classDef ext fill:#1a1510,stroke:#e8b15a,color:#e8b15a,stroke-width:1.2px,stroke-dasharray:4 3;
+
+  relay(["ghost-relay<br/><b>Go module</b>"]):::pkg
+  gw(["ghost-gateway<br/><b>npm pkg</b>"]):::pkg
+  client(["ghost-client<br/><b>py + mjs</b>"]):::pkg
+  flag["../ghost fork<br/>flag-contract"]:::ext
+
+  relayrepo["ghost-cdp-relay"]:::repo
+  gwrepo["ghost-gateway"]:::repo
+  microvm["ghost-microvm"]:::repo
+  deploy["ghost-deploy"]:::repo
+  arena["ghost-arena"]:::repo
+  bench["ghost-bench"]:::repo
+  templates["ghost-templates"]:::repo
+  examples["ghost-examples"]:::repo
+
+  relayrepo -. produces .-> relay
+  gwrepo -. produces .-> gw
+
+  microvm --> relay
+  deploy --> relay
+  deploy --> gw
+  deploy --> microvm
+  arena --> gw
+  arena --> microvm
+  bench --> relay
+  bench --> flag
+  templates --> client
+  examples --> client
+      </div>
+      <div class="legend">
+        <span><span class="swatch" style="background:#6ff2c9"></span> shared package (the dedup win)</span>
+        <span><span class="swatch" style="background:#33433f"></span> repo</span>
+        <span><span class="swatch" style="background:#e8b15a"></span> external (owned by ../ghost)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 03 the repos ===== -->
+  <section id="repos">
+    <div class="sec-head"><span class="sec-no mono">03 /</span><h2>What each repo owns</h2></div>
+    <p class="lede">Grouped by <b>release cadence</b> and <b>toolchain</b>. Packages first — they carry the load-bearing dedup.</p>
+
+    <div class="repos">
+      <div class="card pkg">
+        <div class="name">ghost-relay<span class="tag">pkg · go</span></div>
+        <div class="lang">// Go module</div>
+        <div class="desc">Single source for <code class="mono" style="font-size:12px">relay.go + trace.go</code> + the orphaned <code class="mono" style="font-size:12px">proxychain.go</code>. Pure stdlib, zero coupling, talks via CLI/env. Two binaries.</div>
+        <div class="dep">kills · <b>apify/browser cp</b></div>
+      </div>
+      <div class="card pkg">
+        <div class="name">ghost-gateway<span class="tag">pkg · ts</span></div>
+        <div class="lang">// npm package</div>
+        <div class="desc">Canonical SessionPool + Backend interface + standby adapter + remote <code class="mono" style="font-size:12px">ghost-server</code>. Run via tsx, no compile.</div>
+        <div class="dep">kills · <b>gateway cp + arena dup</b></div>
+      </div>
+      <div class="card pkg">
+        <div class="name">ghost-client<span class="tag">pkg · py+mjs</span></div>
+        <div class="lang">// dual-language seam</div>
+        <div class="desc">The <code class="mono" style="font-size:12px">resolve_cdp / resolveCdpUrl</code> client — currently reimplemented inline in <b>4 places</b>. Collapse to one.</div>
+        <div class="dep">kills · <b>4× inline copies</b></div>
+      </div>
+
+      <div class="card">
+        <div class="name">ghost-cdp-relay</div>
+        <div class="lang">Go</div>
+        <div class="desc">Thin repo that publishes the ghost-relay module + tests. Lowest-risk extraction — do it first.</div>
+        <div class="dep">depends · —</div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-microvm</div>
+        <div class="lang">bash + Firecracker JSON</div>
+        <div class="desc">Rootfs builder, tap-pool net, cold-start bench, vm-configs. Consumes the cdp-relay <b>binary</b>, not its source.</div>
+        <div class="dep">depends · <b>ghost-relay</b></div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-deploy</div>
+        <div class="lang">bash + Dockerfile</div>
+        <div class="desc">Apify/OCI packaging: FROM-scratch ghost-chrome image + 2 actor wrappers. Consumes versioned artifacts, not <code class="mono" style="font-size:12px">cp</code>.</div>
+        <div class="dep">depends · <b>relay · gateway · microvm</b></div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-arena</div>
+        <div class="lang">TypeScript</div>
+        <div class="desc">browserarena ProviderClient. LOCAL boots a microVM; REMOTE is a thin client of ghost-server. Delete the arena ghost-server dup.</div>
+        <div class="dep">depends · <b>gateway · microvm</b></div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-bench</div>
+        <div class="lang">Python 3.12</div>
+        <div class="desc">Stealth + perf runners, scorecard, the volatile one-off <code class="mono" style="font-size:12px">reports/</code> sweeps. Isolated so churn never gates infra CI.</div>
+        <div class="dep">depends · <b>relay · ../ghost flag-contract</b></div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-templates</div>
+        <div class="lang">Python + mjs</div>
+        <div class="desc">Copy-to-start Actor scaffolds users drive over the gateway HTTP contract. Different audience + cadence.</div>
+        <div class="dep">depends · <b>ghost-client</b></div>
+      </div>
+      <div class="card">
+        <div class="name">ghost-examples</div>
+        <div class="lang">Python + mjs + docs</div>
+        <div class="desc">Showcase clients + loose docs. Pure consumers of the gateway contract. Could absorb ghost-client.</div>
+        <div class="dep">depends · <b>ghost-client</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 cut lines ===== -->
+  <section id="cuts">
+    <div class="sec-head"><span class="sec-no mono">04 /</span><h2>Cut-lines</h2></div>
+    <p class="lede">The exact couplings to sever or turn into a versioned interface.</p>
+    <div class="cuts">
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>apify/browser/build.sh:12 — cp …relay.go trace.go</code><div class="txt">Delete the <s>cp</s>; the <code class="mono" style="font-size:12px;color:var(--mint)">.actor/Dockerfile</code> builds from the relay Go module.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>apify/gateway/build.sh:9 — cp server/{standby,backends,session-pool}.ts</code><div class="txt">Delete the <s>cp</s>; Dockerfile npm-installs the gateway package. Drop the committed <code class="mono" style="font-size:12px;color:var(--mint)">apify/gateway/src/*.ts</code> copies.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>arena/ghost-server.ts — byte-identical to server/ghost-server.ts</code><div class="txt"><s>Delete the file</s>; import <code class="mono" style="font-size:12px;color:var(--mint)">ghost-server</code> from the ghost-gateway package.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>benchmarks/stealth/browsers/ghost_new.py:30 — sys.path.insert('/home/yms/Documents/ghost')</code><div class="txt">Replace the hardcoded sibling-repo path with a versioned ghost flag-contract package (<code class="mono" style="font-size:12px;color:var(--mint)">build_ghost_argv</code>, <code class="mono" style="font-size:12px;color:var(--mint)">ghost.geoip</code>).</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>arena/providers/ghost.ts — FC = '/home/yms/.../firecracker'</code><div class="txt">Invert the coupling: consume ghost-microvm's documented config-template + pool env contract.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>templates/*/src/main.{py,mjs} — resolve_cdp() / resolveCdpUrl()</code><div class="txt">Delete the inlined reimpls; depend on the ghost-client package.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>baked actor ids — GHOST_BROWSER_ACTOR=U1aRW2… · DEFAULT_GATEWAY=…apify.actor</code><div class="txt">Move from source to actor ENV / secrets / input defaults supplied at deploy time.</div></div></div>
+      <div class="cut"><div class="mark mono">✂</div><div class="body"><code>examples/*.py — load_dotenv(parents[1]/'vendor/benchmark/.env')</code><div class="txt">Replace the vendor path with a local <code class="mono" style="font-size:12px;color:var(--mint)">.env</code> + <code class="mono" style="font-size:12px;color:var(--mint)">GHOST_STANDBY_URL</code> so examples don't need the bench vendor tree.</div></div></div>
+    </div>
+  </section>
+
+  <!-- ===== 05 migration ===== -->
+  <section id="migration">
+    <div class="sec-head"><span class="sec-no mono">05 /</span><h2>Migration order</h2></div>
+    <p class="lede">Lowest-risk extraction first. <b>Bench goes last</b> — it carries the hardest external dependency.</p>
+    <div class="diagram">
+      <div class="cap">execute left → right · green = package extraction</div>
+      <div class="mermaid" id="m-mig">
+flowchart LR
+  classDef step fill:#11181b,stroke:#33433f,color:#e7e4d6,stroke-width:1.2px;
+  classDef ext fill:#102a23,stroke:#6ff2c9,color:#9af7d8,stroke-width:1.5px;
+
+  s1["1 · extract<br/>ghost-relay"]:::ext --> s2["2 · repoint<br/>binary consumers"]:::step --> s3["3 · extract<br/>ghost-gateway"]:::ext --> s4["4 · repoint<br/>gateway actor"]:::step --> s5["5 · kill arena<br/>ghost-server dup"]:::step
+  s5 --> s6["6 · extract<br/>ghost-microvm"]:::step --> s7["7 · invert arena<br/>→ microvm cfg"]:::step --> s8["8 · extract<br/>ghost-client"]:::ext --> s9["9 · split<br/>ghost-bench"]:::step --> s10["10 · carve<br/>per-repo READMEs"]:::step
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 06 risks ===== -->
+  <section id="risks">
+    <div class="sec-head"><span class="sec-no mono">06 /</span><h2>Risks to clear first</h2></div>
+    <div class="risks">
+      <div class="risk"><div class="h">drift already shipped</div><p><b>vendor/benchmark is AHEAD</b> of the tracked bench copies — the PerimeterX <code class="mono" style="font-size:12px">highlight_elements=False</code> fix isn't back-ported. Diff &amp; reconcile <b>before</b> moving, or the regression ships.</p></div>
+      <div class="risk"><div class="h">bench not self-runnable</div><p><code class="mono" style="font-size:12px">judge.py</code> + <code class="mono" style="font-size:12px">Stealth_Bench_V1.enc</code> live <b>only</b> in the gitignored vendor clone. Without scripted provisioning, the bench repo is <b>dead on arrival</b>.</p></div>
+      <div class="risk"><div class="h">version skew replaces drift</div><p>Once relay/gateway/client are packages, a consumer pinned old can diverge from runtime. Needs version-pin + CI-bump discipline the <code class="mono" style="font-size:12px">cp</code> never required.</p></div>
+      <div class="risk"><div class="h">go build context shifts</div><p>The apify Dockerfile builds copied <code class="mono" style="font-size:12px">.go</code> files GOPATH-less. Building from a module is module-aware — <b>rework the invocation</b>, don't just repoint.</p></div>
+      <div class="risk"><div class="h">out-of-band payloads</div><p>The ~401 MB Apify KV / <code class="mono" style="font-size:12px">container/payload</code> blobs are untracked. The deploy split must preserve the manual KV-upload procedure or the actor won't build.</p></div>
+      <div class="risk"><div class="h">external flag contract</div><p>The <code class="mono" style="font-size:12px">../ghost</code> contract is owned <b>outside</b> this split. Bench portability depends on that repo publishing a consumable package — a dep you don't fully control.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== 07 questions ===== -->
+  <section id="questions">
+    <div class="sec-head"><span class="sec-no mono">07 /</span><h2>Decisions for you</h2></div>
+    <div class="q">
+      <div class="item"><div><p class="qt">8 repos, or fold to 6?</p><p class="qd">Fold templates→deploy and examples→bench to cut overhead. <em>Never fold the relay/gateway packages back in — those are the dedup wins.</em></p></div></div>
+      <div class="item"><div><p class="qt">How are the 3 shared packages distributed?</p><p class="qd">Registry vs git submodule vs vendored release artifact. <em>Must work offline in the Apify build context (apify push honors .gitignore).</em></p></div></div>
+      <div class="item"><div><p class="qt">Who owns the ../ghost flag contract?</p><p class="qd">Does ../ghost publish <em>build_ghost_argv + ghost.geoip</em> as an installable package, or does bench vendor a pinned snapshot?</p></div></div>
+      <div class="item"><div><p class="qt">Canonical home for ghost-server.ts?</p><p class="qd">Proposed: ghost-gateway (keeps standby + remote API together). <em>Its docstring describes the arena lifecycle — confirm.</em></p></div></div>
+      <div class="item"><div><p class="qt">reports/ retention?</p><p class="qd">Keep the large append-only JSON/JSONL sweeps in git, or move to object storage / releases and track only scorecard inputs?</p></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>ghost-bench repo-split proposal · generated by 7-mapper + synthesis workflow</div>
+    <div style="margin-top:8px">source maps · <span class="path">8 concerns mapped against real import graphs</span></div>
+  </footer>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad:true,
+    theme:'base',
+    securityLevel:'loose',
+    fontFamily:'"JetBrains Mono", monospace',
+    themeVariables:{
+      background:'#0e1316',
+      primaryColor:'#11181b',
+      primaryTextColor:'#e7e4d6',
+      primaryBorderColor:'#33433f',
+      lineColor:'#6ff2c9',
+      secondaryColor:'#102a23',
+      tertiaryColor:'#11181b',
+      clusterBkg:'#0e1316',
+      clusterBorder:'#23302f',
+      edgeLabelBackground:'#0e1316',
+      fontSize:'14px'
+    },
+    flowchart:{ curve:'basis', padding:14, nodeSpacing:46, rankSpacing:54, htmlLabels:true }
+  });
+</script>
+</body>
+</html>
